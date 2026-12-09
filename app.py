@@ -4,7 +4,7 @@ import joblib
 import pandas as pd
 
 st.set_page_config(
-    page_title="Student Performance Prediction",
+    page_title="Student Performance Dashboard",
     page_icon="🎓",
     layout="wide"
 )
@@ -39,9 +39,18 @@ def calculate_grade(percentage):
     else:
         return "F"
 
-st.title("🎓 AI-Based Student Performance Prediction System")
-st.write("Predict student academic performance using Machine Learning.")
+def performance_status(grade):
+    if grade == "A":
+        return "Excellent"
+    elif grade in ["A-", "B+", "B"]:
+        return "Good"
+    elif grade in ["B-", "C+", "C", "C-"]:
+        return "Average"
+    else:
+        return "Needs Improvement"
 
+st.title("🎓 Student Performance Dashboard")
+st.caption("AI-Based Student Performance Prediction System")
 st.divider()
 
 st.subheader("Student Information")
@@ -50,14 +59,42 @@ col1, col2 = st.columns(2)
 
 with col1:
     student_name = st.text_input("Student Name")
-    study_hours = st.number_input("Study Hours", 0.0, 24.0, 5.0)
-    attendance = st.number_input("Attendance (%)", 0.0, 100.0, 85.0)
+    study_hours = st.number_input(
+        "Study Hours per Day",
+        min_value=0.0,
+        max_value=24.0,
+        value=5.0
+    )
 
 with col2:
-    sessional_marks = st.number_input("Sessional Marks (out of 35)", 0.0, 35.0, 25.0)
-    midterm_marks = st.number_input("Midterm Marks (out of 25)", 0.0, 25.0, 18.0)
+    attendance = st.number_input(
+        "Attendance (%)",
+        min_value=0.0,
+        max_value=100.0,
+        value=85.0
+    )
 
-if st.button("Predict Student Performance", type="primary"):
+st.subheader("Academic Marks")
+
+col3, col4 = st.columns(2)
+
+with col3:
+    sessional_marks = st.number_input(
+        "Sessional Marks (35)",
+        min_value=0.0,
+        max_value=35.0,
+        value=25.0
+    )
+
+with col4:
+    midterm_marks = st.number_input(
+        "Midterm Marks (25)",
+        min_value=0.0,
+        max_value=25.0,
+        value=18.0
+    )
+
+if st.button("Predict Student Performance", type="primary", use_container_width=True):
 
     if not student_name.strip():
         st.warning("Please enter student name.")
@@ -73,20 +110,79 @@ if st.button("Predict Student Performance", type="primary"):
         total_marks = sessional_marks + midterm_marks + predicted_final
         percentage = total_marks
         grade = calculate_grade(percentage)
+        status = performance_status(grade)
 
         st.divider()
-        st.subheader("Prediction Results")
+        st.header("📊 Prediction Dashboard")
 
         st.write(f"**Student Name:** {student_name}")
 
-        c1, c2 = st.columns(2)
-        c3, c4 = st.columns(2)
+        m1, m2, m3, m4 = st.columns(4)
 
-        c1.metric("Predicted Final Marks", f"{predicted_final:.2f} / 40")
-        c2.metric("Total Marks", f"{total_marks:.2f} / 100")
-        c3.metric("Percentage", f"{percentage:.2f}%")
-        c4.metric("Grade", grade)
+        m1.metric("Final Marks", f"{predicted_final:.2f}/40")
+        m2.metric("Total Marks", f"{total_marks:.2f}/100")
+        m3.metric("Percentage", f"{percentage:.2f}%")
+        m4.metric("Grade", grade)
+
+        st.subheader("Performance Status")
+
+        if status == "Excellent":
+            st.success("Excellent Performance")
+        elif status == "Good":
+            st.success("Good Performance")
+        elif status == "Average":
+            st.info("Average Performance")
+        else:
+            st.warning("Needs Improvement")
 
         st.progress(max(0.0, min(percentage / 100, 1.0)))
 
-        st.info("Results are generated using your trained Linear Regression model.")
+        st.divider()
+        st.subheader("Marks Breakdown")
+
+        marks_data = pd.DataFrame({
+            "Assessment": [
+                "Sessional",
+                "Midterm",
+                "Predicted Final"
+            ],
+            "Obtained Marks": [
+                sessional_marks,
+                midterm_marks,
+                predicted_final
+            ]
+        })
+
+        st.bar_chart(
+            marks_data.set_index("Assessment")
+        )
+
+        st.subheader("Academic Summary")
+
+        summary = pd.DataFrame({
+            "Category": [
+                "Sessional Marks",
+                "Midterm Marks",
+                "Predicted Final Marks",
+                "Total Marks",
+                "Percentage",
+                "Grade",
+                "Performance Status"
+            ],
+            "Result": [
+                f"{sessional_marks:.2f}/35",
+                f"{midterm_marks:.2f}/25",
+                f"{predicted_final:.2f}/40",
+                f"{total_marks:.2f}/100",
+                f"{percentage:.2f}%",
+                grade,
+                status
+            ]
+        })
+
+        st.table(summary)
+
+        st.caption(
+            "Final marks are predicted using the trained Linear Regression model. "
+            "Performance status is derived from the project's existing grade scale."
+        )
